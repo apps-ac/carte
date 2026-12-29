@@ -44,7 +44,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .ver{display:block;margin:0 auto;padding:10px 16px;min-height:46px;font-weight:400;font-size:16px;text-decoration:underline}#home .ver{margin-bottom:24px}dialog .ver{margin-top:10px}
 #amico{display:flex;gap:14px;align-items:center;width:calc(100% - 32px);margin:16px 16px 0;padding:14px;border-radius:20px;background:var(--sole);color:var(--ink);text-align:left;font-weight:400}
 #amico svg{width:72px;flex:none}#amico b{font:400 24px/1.1 var(--t);display:block}
-#resume{display:block;width:calc(100% - 32px);margin:16px 16px 0}
+#sto,#resume{display:block;width:calc(100% - 32px);margin:16px 16px 0}
 #lista{list-style:none;margin:0;padding:18px 16px 36px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
 #lista li{background:var(--carta);color:var(--ink);border-radius:20px;padding:14px;display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-content:start}
 #lista .av{width:92px;height:92px;border-radius:50%}
@@ -78,6 +78,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 <h1>Carte in piazza</h1><button class="b w" id="opz">Opzioni</button></div>
 <div class="bar"><span><svg><use href="#cup"/></svg><b id="nc">0</b> coppe</span><button id="bg" aria-label="Come funzionano i gettoni"><svg><use href="#s0"/></svg><b id="ng">0</b> <u>gettoni</u></button><button class="b" id="bp">Premi</button></div>
 <button id="amico"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="3" width="24" height="38" rx="5" fill="#14262e"/><rect x="6" y="8" width="18" height="26" fill="#fffdf6"/><rect x="37" y="3" width="24" height="38" rx="5" fill="#14262e"/><rect x="40" y="8" width="18" height="26" fill="#fffdf6"/><use href="#s1" x="8" y="13" width="14" height="14"/><use href="#s0" x="42" y="13" width="14" height="14"/></svg><span><b id="at">Gioca con un amico</b><span id="as">Su due telefoni, anche lontani</span></span></button>
+<button class="b w" id="sto" hidden>Storico sfide</button>
 <button class="b" id="resume" hidden>Riprendi la partita</button>
 <ol id="lista"></ol>
 <button class="ver" id="ver"></button>
@@ -142,7 +143,14 @@ dialog::backdrop{background:#062430cc}
 dialog h2{font-size:34px;margin-bottom:10px}
 dialog .b{width:100%;margin-top:12px}
 .b.im{background:var(--rosso);color:#fff;box-shadow:0 4px 0 #84190f}
-.pti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-bottom:16px}.pti .b{padding:8px 4px}.pas{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;margin-bottom:12px}.pas b{font:400 34px/1 var(--t)}.pas .b{font-size:28px;margin-top:6px}
+.pti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-bottom:16px}.pti .b{padding:8px 4px}
+.ami{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid #14262e22;font-weight:400}.ami b{display:block;font:400 24px/1.1 var(--t)}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;font-weight:700}.duel>div>b{display:block;font:400 58px/1 var(--t)}
+.tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}.tab button{min-height:52px;border-radius:12px;background:#14262e14;padding:6px 4px;font-size:16px}.tab [aria-selected=true]{background:var(--blu);color:#fff}
+.tir{height:18px;border-radius:9px;background:var(--rosso);overflow:hidden;margin:12px 0 8px}.tir div{height:100%;background:var(--blu);border-right:3px solid var(--carta)}
+.cen,.ser{text-align:center}.ser{background:var(--sole);border-radius:10px;padding:7px;font-weight:700;margin-top:8px}.tag{overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.sfi{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #14262e22;line-height:1.2}.sfi small{display:block;font-size:15px}.sfi b{font:400 22px/1 var(--t)}
+.sfi i{font-style:normal;font-weight:700;font-size:15px;text-align:center;border-radius:8px;padding:5px 0;color:#fff;background:var(--blu)}.sfi .pe{background:var(--rosso)}.sfi .pa{background:#5b6b72}
 #cod{font:400 52px/1 var(--t);text-align:center;letter-spacing:.04em;margin:14px 0}
 dialog input[type=text],dialog input[type=tel]{width:100%;min-height:54px;font-family:inherit;font-weight:700;font-size:22px;padding:8px 14px;border:3px solid var(--blu);border-radius:12px;background:#fff;color:var(--ink);margin:6px 0 12px}
 dialog a.b{display:grid;place-items:center;text-decoration:none;font-weight:700;color:var(--ink)}
@@ -337,7 +345,7 @@ const aperto=o=>o===0||P.all||!!P.iscr[OPP[o].id];
 function home(){
  $('game').hidden=true;$('home').hidden=false;
  $('nc').textContent=Object.keys(P.w).length;$('ng').textContent=P.g;
- $('at').textContent=P.on?P.on.n?`Riprendi con ${P.on.n}`:'Partita in attesa':'Gioca con un amico';$('as').textContent=P.on?`Codice ${P.on.id}`:'Su due telefoni, anche lontani';
+ $('sto').hidden=!Object.keys(P.amici||{}).length;$('at').textContent=P.on?P.on.n?`Riprendi con ${P.on.n}`:'Partita in attesa':'Gioca con un amico';$('as').textContent=P.on?`Codice ${P.on.id}`:'Su due telefoni, anche lontani';
  $('resume').hidden=!P.sv;if(P.sv)$('resume').textContent=`Riprendi: ${GIO[P.sv.mode]} con ${OPP[P.sv.o].n}`;
  $('lista').innerHTML=OPP.map((o,i)=>aperto(i)?`<li data-i="${i}">${av(o)}<div><h2>${o.n}</h2><p>${o.d}</p></div><div class="gs">${Object.entries(GIO).map(([m,n])=>`<button class="g ${P.w[o.id+m]?'v':''}" data-o="${i}" data-m="${m}" aria-label="${n} contro ${o.n}${P.w[o.id+m]?', già vinta':''}"><svg><use href="#cup"/></svg>${n}</button>`).join('')}</div></li>`:`<li class="lock" data-i="${i}">${av(o)}<div><h2>${o.n}</h2>${aperto(i-1)?`<p>${o.d}</p></div><div class="rz"><b>Per giocare servono due cose</b>${requisiti(i)}</div>`:`<p>Prima sblocca ${OPP[i-1].n}. Iscrizione: ${COSTO[i]} gettoni</p></div>`}</li>`).join('');}
 
@@ -464,7 +472,7 @@ const FACCE=[{h:'#6b2a1a',k:'bun',s:'#f2c3a0',c:'#cf3024'},{h:'#e9e6e2',k:'bun',
 const FRASI=['Bravo!','Che fortuna!','Dai, tocca a te!','Aspetta, ci penso','Questa me la paghi!','Ah ah ah!','Torno subito','Un bacio!'];
 let O=null; // collegamento aperto: {id,me,v,doc,db,coda,arrivi}
 const nomeOk=n=>String(n||'').replace(/[^\p{L}\p{N} .'’-]/gu,'').trim().slice(0,14);
-const persona=g=>({...FACCE[g.f|0]||FACCE[0],n:nomeOk(g.n)||'Amico',hi:'Eccomi, giochiamo!',tk:['Presa!','Questa è mia.'],no:['Lascio questa.','Vediamo…'],sc:'Scopa!',ow:'Hai vinto tu, complimenti!',ol:'Stavolta ho vinto io!'});
+const persona=g=>({...FACCE[g.f|0]||FACCE[0],n:nomeOk(g.n)||'Amico',f:FACCE[g.f|0]?g.f|0:0,hi:'Eccomi, giochiamo!',tk:['Presa!','Questa è mia.'],no:['Lascio questa.','Vediamo…'],sc:'Scopa!',ow:'Hai vinto tu, complimenti!',ol:'Stavolta ho vinto io!'});
 const numeri=(x,k)=>typeof x==='string'?(k==='mode'&&GIO[x]?x:0):x&&typeof x==='object'?Array.isArray(x)?x.map(y=>numeri(y)):Object.fromEntries(Object.entries(x).map(([a,b])=>[a,numeri(b,a)])):x; // dal server accetta solo numeri
 function gira(g){const x=clona(g);delete x.on;delete x.ult;delete x.o;if(O.me){x.h.reverse();x.p.reverse();x.sc.reverse();x.turn=1-x.turn;if(x.last>=0)x.last=1-x.last;x.tk.forEach(t=>t.p=1-t.p);x.M.tot.reverse();x.M.f=1-x.M.f}return x}
 const url=p=>`${RETE.replace(/\/+$/,'')}/stanze/${O.id}${p}.json`;
@@ -527,8 +535,8 @@ const errore=t=>dlg(`<h2>Non va</h2><p>${t}</p><button class="b" data-on="menu">
 const NORETE='Non riesco a collegarmi. Controlla internet e riprova.';
 let cod='',scelta={m:'scopa',v:11};
 const testoMeta=(m,v)=>v?m==='briscola'?`vince chi fa ${v} ${v===1?'mano':'mani'}`:`si arriva a ${v} punti`:'una mano sola';
-function punti(){const{m,v}=scelta,b=m==='briscola',q=b?[0,2,3,5]:[0,5,11,15,21,31];
- dlg(`<h2>${GIO[m]}</h2><p>${b?'Quante mani bisogna vincere?':'A quanti punti si arriva?'}</p><div class="pti">${q.map(x=>`<button class="b ${x===v?'':'w'}" data-on="pt" data-v="${x}" aria-pressed="${x===v}">${x||'Una mano'}</button>`).join('')}</div><p>Oppure scegli tu il numero:</p><div class="pas"><button class="b w" data-on="pt" data-v="${Math.max(0,v-1)}" aria-label="Uno in meno">−</button><b aria-live="polite">${v||'Una mano'}</b><button class="b w" data-on="pt" data-v="${Math.min(b?9:99,v?v+1:b?2:1)}" aria-label="Uno in più">+</button></div><button class="b im" data-on="parti">Invita: ${testoMeta(m,v)}</button><button class="b w" data-on="crea2">Indietro</button>`)}
+function punti(){const{m,v}=scelta,b=m==='briscola',q=b?[0,2,3]:[0,11,21];
+ dlg(`<h2>${GIO[m]}</h2><p>${b?'Quante mani bisogna vincere?':'A quanti punti si arriva?'}</p><div class="pti">${q.map(x=>`<button class="b ${x===v?'':'w'}" data-on="pt" data-v="${x}" aria-pressed="${x===v}">${x||'Una mano'}</button>`).join('')}</div><button class="b im" data-on="parti">Invita: ${testoMeta(m,v)}</button><button class="b w" data-on="crea2">Indietro</button>`)}
 function amico(id){cod=typeof id==='string'?id:'';if(!RETE)return dlg(`<h2>Gioca con un amico</h2><p>Il gioco a distanza non è ancora attivo.</p><button class="b" data-x>Va bene</button>`);
  if(P.on&&!cod)return dlg(`<h2>${P.on.n?`Partita con ${P.on.n}`:'Partita in attesa'}</h2><p>Codice ${P.on.id}</p><button class="b" data-on="riprendi">${P.on.n?'Riprendi':'Mostra link e codice'}</button><button class="b w" data-on="menu">Altra partita</button><button class="b im" data-on="elimina">Elimina partita online</button><button class="b w" data-x>Chiudi</button>`);
  menu()}
@@ -563,10 +571,14 @@ function azione(a,v){
  else if(a==='faccia'){P.io.n=nomeOk($('ion').value);P.io.f=+v;const c=$('ioc')?$('ioc').value:'';menu();if($('ioc'))$('ioc').value=c}
  else if(a==='crea'){if(chiSono())dlg(`<h2>A cosa giocate?</h2>${Object.entries(GIO).map(([m,n])=>`<button class="b" data-on="gioco" data-v="${m}">${n}</button>`).join('')}<button class="b w" data-on="menu">Indietro</button>`)}
  else if(a==='gioco'){scelta={m:v,v:v==='briscola'?2:11};punti()}
- else if(a==='pt'){scelta.v=+v===1&&scelta.m==='briscola'?0:+v;punti()}
+ else if(a==='pt'){scelta.v=+v;punti()}
  else if(a==='crea2')menu()
  else if(a==='parti'){dlg('<h2>Un attimo…</h2>');crea(scelta.m,scelta.v)}
  else if(a==='entra'){if(!chiSono())return;const id=cod||$('ioc').value.replace(/\D/g,'');if(id.length!==6)return void($('ioe').textContent='Il codice ha 6 cifre');dlg('<h2>Un attimo…</h2>');entra(id)}
+ else if(a==='storia')storico(...v.split('|'))
+ else if(a==='storiat')storico(...v.split('|'),true)
+ else if(a==='azzera')dlg(`<h2>Azzerare lo storico?</h2><p>Spariscono tutte le sfide con ${v} da questo telefono. Non si può annullare.</p><button class="b im" data-on="azzera2" data-v="${v}">Sì, azzera</button><button class="b w" data-on="storia" data-v="${v}">No, tienilo</button>`)
+ else if(a==='azzera2'){for(const q of['amici','giochi','volti'])if(P[q])delete P[q][v];P.storia=(P.storia||[]).filter(z=>z.n!==v);save();if(!G)home();storico('')}
  else if(a==='copia'||a==='copiac'){const b=$('dc').querySelector(`[data-on=${a}]`),t=a==='copia'?'Copia il link':'Copia solo il codice';clearTimeout(b.tm);navigator.clipboard.writeText(v).then(()=>{b.textContent='Copiato!';b.tm=setTimeout(()=>b.textContent=t,1500)},()=>b.textContent=v)}
  else if(a==='elimina')dlg(`<h2>Eliminare la partita?</h2><p>${P.on&&P.on.n?`Sparisce per te e per ${P.on.n}.`:'Il link e il codice non varranno più.'} Non si può annullare.</p><button class="b im" data-on="elimina2">Sì, elimina</button><button class="b w" data-on="tieni">No, tienila</button>`)
  else if(a==='tieni'){if(O&&!G)invito();else chiudi()}
@@ -574,13 +586,36 @@ function azione(a,v){
  else if(a==='frase'){chiudi();metti('/f/'+O.me,`${v}|${Date.now()}`).catch(()=>{});nota='Hai detto: '+FRASI[v];if(!show)draw()}
  else if(a==='avanti'){chiudi();const z=O.arrivi.pop();if(z)return carica(z.doc,z.v);
   const M=G.M,g=E.start(G.mode,1-M.f,G.af,G.as);g.M={l:M.l,...(M.tg===undefined?{}:{tg:M.tg}),tot:M.fin?[0,0]:M.dopo,f:1-M.f,k:(M.k||0)+1};const amico=G.on;manda(g,{n:1});gen++;G={...g,o:0,on:amico};talk='Si riparte!';open()}}
+// ----- storico delle sfide, solo su questo telefono -----
+// P.amici[nome]=[vinte,perse,pari]  P.storia=[{n,m,a,b,t,d}] dalla piu' recente  P.volti[nome]=faccia
+const ha=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
+function conAmico(n){P.amici=P.amici||{};if(!ha(P.amici,n))P.amici[n]=[0,0,0];return P.amici[n]}
+function segna(n,f,m,a,b,t){const z=conAmico(n),i=a>b?0:a<b?1:2;z[i]=(z[i]||0)+1;P.volti={...P.volti,[n]:f};
+ P.giochi=P.giochi||{};if(!ha(P.giochi,n))P.giochi[n]={};const g=P.giochi[n][m]=P.giochi[n][m]||[0,0,0];g[i]++;
+ P.storia=[{n,m,a,b,t,d:Date.now()},...(P.storia||[])].slice(0,300);save()}
+const conta=(k,uno,piu)=>`${k} ${k===1?uno:piu}`;
+function quando(d){const x=new Date(d),o=new Date(),g=Math.round((new Date(o.getFullYear(),o.getMonth(),o.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5);return g===0?'Oggi':g===1?'Ieri':x.toLocaleDateString('it-IT',{day:'numeric',month:'long',...(x.getFullYear()===o.getFullYear()?{}:{year:'numeric'})})}
+function storico(n,m,tutte){const nomi=Object.keys(P.amici||{});
+ if(!nomi.length)return dlg('<h2>Storico sfide</h2><p>Ancora nessuna sfida finita con un amico.</p><button class="b" data-x>Chiudi</button>');
+ if(!n&&nomi.length===1)n=nomi[0];
+ const volto=(q,w)=>av(FACCE[(P.volti||{})[q]|0]||FACCE[0]).replace('class="av"',`width="${w}" style="border-radius:50%;flex:none;display:block"`);
+ if(!n||!ha(P.amici,n))return dlg(`<h2>Storico sfide</h2>${nomi.map(q=>`<button class="ami" data-on="storia" data-v="${q}">${volto(q,56)}<span><b>${q}</b>${conta(P.amici[q].reduce((a,b)=>a+b,0),'sfida','sfide')}</span></button>`).join('')}<button class="b w" data-x>Chiudi</button>`);
+ const mie=(P.storia||[]).filter(z=>z.n===n),G3=ha(P.giochi,n)?P.giochi[n]:{};if(!GIO[m])m=mie.length?mie[0].m:'scopa';
+ const[v,p,e]=G3[m]||[0,0,0],s=mie.filter(z=>z.m===m),es=z=>z.a>z.b?0:z.a<z.b?1:2;let k=0;while(k<s.length&&es(s[k])===es(s[0]))k++;
+ // sfide contate prima della 1.7, quando non si salvava il gioco
+ const som=i=>Object.values(G3).reduce((a,g)=>a+g[i],0),ve=P.amici[n][0]-som(0),pe=P.amici[n][1]-som(1),vis=tutte?s:s.slice(0,5);
+ dlg(`<h2>Tu contro ${n}</h2><div class="tab" role="tablist">${Object.entries(GIO).map(([q,t])=>`<button role="tab" aria-selected="${q===m}" data-on="storia" data-v="${n}|${q}">${t}</button>`).join('')}</div>
+ ${v+p+e?`<div class="duel"><div><b>${v}</b>Tu</div>${volto(n,72)}<div><b>${p}</b>${n}</div></div>${v+p?`<div class="tir" role="img" aria-label="Tu ${v}, ${n} ${p}"><div style="width:${v/(v+p)*100}%"></div></div>`:''}${e?`<p class="cen">${conta(e,'pareggio','pareggi')}</p>`:''}${k>1&&es(s[0])<2?`<p class="ser">${es(s[0])?n:'Tu'}: ${k} vittorie di fila</p>`:''}
+ ${s.length?`<h3 style="margin-top:16px">${tutte?'Tutte le sfide':'Ultime sfide'}</h3>`:''}${vis.map(z=>`<div class="sfi"><i class="${['vi','pe','pa'][es(z)]}">${['Vinta','Persa','Pari'][es(z)]}</i><span>${quando(z.d)}<small>${z.t?m==='briscola'?`Fino a ${z.t} mani vinte`:`Fino a ${z.t} punti`:'Una mano'}</small></span><b>${z.a} a ${z.b}</b></div>`).join('')}${s.length>vis.length?`<button class="b w" data-on="storiat" data-v="${n}|${m}">Mostra tutte (${s.length})</button>`:''}`:`<p class="cen" style="padding:22px 0">Nessuna sfida a ${GIO[m].toLowerCase()} con ${n}.</p>`}
+ ${ve+pe>0?`<p style="margin-top:12px;font-size:16px">Prima dello storico, senza sapere il gioco: tu ${ve}, ${n} ${pe}.</p>`:''}
+ ${nomi.length>1?'<button class="b w" data-on="storia" data-v="">Altri amici</button>':''}<button class="b" data-x>Chiudi</button><button class="ver" data-on="azzera" data-v="${n}">Azzera lo storico con ${n}</button>`)}
 function fineOn(){
  const r=E.score(G),[a,b]=r.t,o=G.on,m=G.mode,M=G.M,bri=m==='briscola',tg=meta(G),tot=bri?[M.tot[0]+(a>b),M.tot[1]+(b>a)]:[M.tot[0]+a,M.tot[1]+b],A=tg?tot[0]:a,B=tg?tot[1]:b,fin=!tg||Math.max(A,B)>=tg&&A!==B;
  M.dopo=tot;M.fin=fin;let x='';const k=O.id+'/'+(M.k||0);
- if(fin){P.amici=P.amici||{};const z=P.amici[o.n]=P.amici[o.n]||[0,0];
-  if(P.conto!==k){P.conto=k;if(A!==B)z[A>B?0:1]++;P.g+=A>B?15:5;save()}
+ if(fin){const z=conAmico(o.n);
+  if(P.conto!==k){P.conto=k;segna(o.n,o.f,m,A,B,tg);P.g+=A>B?15:5;save()}
   x=`<p style="margin-top:12px">Hai guadagnato <b>${A>B?15:5} gettoni</b>.</p><p>Sfide contro ${o.n}: tu <b>${z[0]}</b>, ${o.n} <b>${z[1]}</b></p>`}
- dlg(`<div style="display:flex;gap:14px;align-items:center">${testa(o)}<div><h2 style="margin:0">${fin?A>B?'Hai vinto!':A<B?'Ha vinto '+o.n:'Pareggio':a>b?'Mano tua!':a<b?'Mano persa':'Mano pari'}</h2><p>${fin?A>B?o.ow:A<B?o.ol:'Ci vuole la bella!':A===B?'Siete pari.':A>B?'Sei in vantaggio.':`${o.n} è in vantaggio.`}</p></div></div>${tabella(r,tot,tg,o,bri)}${x}<p id="pronto" style="font-weight:700;margin-top:10px" aria-live="polite">${O.arrivi.length?o.n+' è già pronto':''}</p><button class="b" data-on="avanti">${fin?'Rivincita':'Prossima mano'}</button><button class="b w" data-home>${fin?'Torna in piazza':'Smetti, riprendi entro 2 ore'}</button>`)}
+ dlg(`<div style="display:flex;gap:14px;align-items:center">${testa(o)}<div><h2 style="margin:0">${fin?A>B?'Hai vinto!':A<B?'Ha vinto '+o.n:'Pareggio':a>b?'Mano tua!':a<b?'Mano persa':'Mano pari'}</h2><p>${fin?A>B?o.ow:A<B?o.ol:'Ci vuole la bella!':A===B?'Siete pari.':A>B?'Sei in vantaggio.':`${o.n} è in vantaggio.`}</p></div></div>${tabella(r,tot,tg,o,bri)}${x}<p id="pronto" style="font-weight:700;margin-top:10px" aria-live="polite">${O.arrivi.length?o.n+' è già pronto':''}</p><button class="b" data-on="avanti">${fin?'Rivincita':'Prossima mano'}</button>${fin?'<button class="b w" data-on="storia" data-v="'+o.n+'|'+m+'">Storico sfide</button>':''}<button class="b w" data-home>${fin?'Torna in piazza':'Smetti, riprendi entro 2 ore'}</button>`)}
 
 function tabella(r,tot,tg,o,bri){return`<div style="margin-top:12px"><div class="r"><span></span><b>Tu</b><span>${av(o).replace('class="av"','width="34" style="border-radius:50%"')}</span></div>${r.rows.map(q=>`<div class="r"><span>${q[0]}</span><span>${q[1]}</span><span>${q[2]}</span></div>`).join('')}${bri?'':`<div class="r"><b style="text-align:left">Questa mano</b><b>${r.t[0]}</b><b>${r.t[1]}</b></div>`}${tg?`<div class="r tt"><b style="text-align:left">${bri?'Mani vinte':'Partita'}, si arriva a ${tg}</b><b>${tot[0]}</b><b>${tot[1]}</b></div>`:''}${bri?'':perche()}</div>`;}
 function fine(){
@@ -609,7 +644,7 @@ function premi(){dlg(`<h2>Premi</h2><p>Hai ${P.g} gettoni.</p>${ITEM.map(t=>{con
 const ck=(i,v,t)=>`<label class="op"><input type="checkbox" id="${i}" ${v?'checked':''}>${t}</label>`;
 const ASSO=()=>ck('oas',P.as===2,'L’asso prende sempre tutto, anche se in tavola c’è un altro asso')+ck('oaf',P.af,'L’asso che svuota il tavolo vale scopa');
 // VERSIONI: a ogni consegna aggiungere una riga in cima
-const VERSIONI=[['1.6','29/12/2026','Partite tra amici: si eliminano a mano o da sole dopo 2 ore ferme, si copia anche solo il codice, chiave segreta per ogni giocatore'],['1.5','29/12/2026','Pulizia automatica delle partite tra amici'],['1.4','29/12/2026','Numero di versione ed elenco delle novità'],['1.3','29/12/2026','Tra amici si sceglie a quanti punti arrivare'],['1.2','29/12/2026','Gioco a distanza tra due telefoni, carte animate, lezioni, ultima mossa, gettoni per le iscrizioni'],['1.1','28/12/2026','Un tocco per giocare la carta, ritmo più veloce'],['1.0','28/12/2026','Prima versione: 9 avversari, scopa, briscola e asso piglia tutto']];
+const VERSIONI=[['1.7','29/12/2026','Storico delle sfide con ogni amico, diviso per gioco; traguardi: una mano, 11 o 21'],['1.6','29/12/2026','Partite tra amici: si eliminano a mano o da sole dopo 2 ore ferme, si copia anche solo il codice, chiave segreta per ogni giocatore'],['1.5','29/12/2026','Pulizia automatica delle partite tra amici'],['1.4','29/12/2026','Numero di versione ed elenco delle novità'],['1.3','29/12/2026','Tra amici si sceglie a quanti punti arrivare'],['1.2','29/12/2026','Gioco a distanza tra due telefoni, carte animate, lezioni, ultima mossa, gettoni per le iscrizioni'],['1.1','28/12/2026','Un tocco per giocare la carta, ritmo più veloce'],['1.0','28/12/2026','Prima versione: 9 avversari, scopa, briscola e asso piglia tutto']];
 function novitaApp(){dlg(`<h2>Versione ${VERSIONI[0][0]}</h2>${VERSIONI.map(v=>`<h3 style="margin-top:14px">${v[0]} <small style="font-family:Verdana,sans-serif;font-size:15px">del ${v[1]}</small></h3><p>${v[2]}</p>`).join('')}<button class="b" data-x>Chiudi</button>`)}
 function opzioni(){dlg(`<h2>Opzioni</h2>${ck('oai',P.aiuti,'Mostra gli aiuti sulle carte')}${ck('ocf',P.conf,'Chiedi conferma prima di giocare la carta')}${ck('osl',P.slow,'Ritmo lento')}<h3 style="margin-top:14px">Asso piglia tutto</h3>${ASSO()}<h3 style="margin-top:14px">Avversari</h3>${ck('oal',P.all,'Apri subito tutti gli avversari')}<button class="b" data-x>Fatto</button><button class="ver" data-ver>Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}</button>`)}
 const REG=()=>({scopa:`<li>Prendi una carta uguale alla tua, oppure più carte che sommate danno il suo valore.</li><li>Se c’è la carta uguale, devi prendere quella e non la somma.</li><li>Fante vale 8, cavallo 9, re 10.</li><li>Se svuoti il tavolo fai scopa: 1 punto (non con l’ultima carta della partita).</li><li>Un punto ciascuno per: più carte, più denari, settebello, primiera.</li>`,
@@ -634,7 +669,7 @@ $('tav').addEventListener('click',e=>{const t=e.target.closest('.c[data-c]');if(
 $('tav').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const t=e.target.closest('.c[data-c]');if(t){e.preventDefault();tocca(+t.dataset.c)}}});
 function casa(){gen++;stacca();const i=G?G.o:0;G=null;home();$('lista').children[Math.min(8,vinte(i)===1?i+1:i)].scrollIntoView({block:'center'})}
 $('esci').onclick=casa;
-$('aiu').onclick=regole;$('ver').textContent=`Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}`;$('ver').onclick=novitaApp;$('bp').onclick=premi;$('amico').onclick=amico;$('bg').onclick=gettoni;$('opz').onclick=opzioni;
+$('aiu').onclick=regole;$('ver').textContent=`Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}`;$('ver').onclick=novitaApp;$('bp').onclick=premi;$('amico').onclick=amico;$('sto').onclick=()=>storico('');$('bg').onclick=gettoni;$('opz').onclick=opzioni;
 $('resume').onclick=()=>{gen++;G=P.sv;talk='Dove eravamo rimasti?';open()};
 // apertura da link: ...#s123456
 const daLink=()=>{const m=/^#s(\d{6})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);P.on&&P.on.id===m[1]?riprendi():amico(m[1])}};
