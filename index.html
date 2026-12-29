@@ -41,6 +41,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #bg{min-height:46px;font-weight:400}
 .bar svg{width:28px;height:28px;fill:var(--sole)}
 .bar .b{margin-left:auto;min-height:48px}
+.ver{display:block;margin:0 auto;padding:10px 16px;min-height:46px;font-weight:400;font-size:16px;text-decoration:underline}#home .ver{margin-bottom:24px}dialog .ver{margin-top:10px}
 #amico{display:flex;gap:14px;align-items:center;width:calc(100% - 32px);margin:16px 16px 0;padding:14px;border-radius:20px;background:var(--sole);color:var(--ink);text-align:left;font-weight:400}
 #amico svg{width:72px;flex:none}#amico b{font:400 24px/1.1 var(--t);display:block}
 #resume{display:block;width:calc(100% - 32px);margin:16px 16px 0}
@@ -79,6 +80,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 <button id="amico"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="3" y="3" width="24" height="38" rx="5" fill="#14262e"/><rect x="6" y="8" width="18" height="26" fill="#fffdf6"/><rect x="37" y="3" width="24" height="38" rx="5" fill="#14262e"/><rect x="40" y="8" width="18" height="26" fill="#fffdf6"/><use href="#s1" x="8" y="13" width="14" height="14"/><use href="#s0" x="42" y="13" width="14" height="14"/></svg><span><b id="at">Gioca con un amico</b><span id="as">Su due telefoni, anche lontani</span></span></button>
 <button class="b" id="resume" hidden>Riprendi la partita</button>
 <ol id="lista"></ol>
+<button class="ver" id="ver"></button>
 </main>
 
 <section id="game" hidden>
@@ -581,7 +583,10 @@ const sw=t=>`<div class="sw ${t.k||''}">${t.t==='d'?back('',t.i):''}</div>`;
 function premi(){dlg(`<h2>Premi</h2><p>Hai ${P.g} gettoni.</p>${ITEM.map(t=>{const h=P.own.includes(t.i),u=P[t.t]===t.i;return`<div class="it">${sw(t)}<div><b>${t.n}</b><small>${h?'Tuo':t.c?`${t.c} gettoni`:`Batti ${OPP[t.o].n}`}</small></div>${u?'<span>In uso</span>':h?`<button class="b" data-usa="${t.i}" data-l>Usa</button>`:t.c&&P.g>=t.c?`<button class="b" data-buy="${t.i}">Compra</button>`:'<span></span>'}</div>`}).join('')}<button class="b w" data-x>Chiudi</button>`)}
 const ck=(i,v,t)=>`<label class="op"><input type="checkbox" id="${i}" ${v?'checked':''}>${t}</label>`;
 const ASSO=()=>ck('oas',P.as===2,'L’asso prende sempre tutto, anche se in tavola c’è un altro asso')+ck('oaf',P.af,'L’asso che svuota il tavolo vale scopa');
-function opzioni(){dlg(`<h2>Opzioni</h2>${ck('oai',P.aiuti,'Mostra gli aiuti sulle carte')}${ck('ocf',P.conf,'Chiedi conferma prima di giocare la carta')}${ck('osl',P.slow,'Ritmo lento')}<h3 style="margin-top:14px">Asso piglia tutto</h3>${ASSO()}<h3 style="margin-top:14px">Avversari</h3>${ck('oal',P.all,'Apri subito tutti gli avversari')}<button class="b" data-x>Fatto</button>`)}
+// VERSIONI: a ogni consegna aggiungere una riga in cima
+const VERSIONI=[['1.4','29/12/2026','Numero di versione ed elenco delle novità'],['1.3','29/12/2026','Tra amici si sceglie a quanti punti arrivare'],['1.2','29/12/2026','Gioco a distanza tra due telefoni, carte animate, lezioni, ultima mossa, gettoni per le iscrizioni'],['1.1','28/12/2026','Un tocco per giocare la carta, ritmo più veloce'],['1.0','28/12/2026','Prima versione: 9 avversari, scopa, briscola e asso piglia tutto']];
+function novitaApp(){dlg(`<h2>Versione ${VERSIONI[0][0]}</h2>${VERSIONI.map(v=>`<h3 style="margin-top:14px">${v[0]} <small style="font-family:Verdana,sans-serif;font-size:15px">del ${v[1]}</small></h3><p>${v[2]}</p>`).join('')}<button class="b" data-x>Chiudi</button>`)}
+function opzioni(){dlg(`<h2>Opzioni</h2>${ck('oai',P.aiuti,'Mostra gli aiuti sulle carte')}${ck('ocf',P.conf,'Chiedi conferma prima di giocare la carta')}${ck('osl',P.slow,'Ritmo lento')}<h3 style="margin-top:14px">Asso piglia tutto</h3>${ASSO()}<h3 style="margin-top:14px">Avversari</h3>${ck('oal',P.all,'Apri subito tutti gli avversari')}<button class="b" data-x>Fatto</button><button class="ver" data-ver>Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}</button>`)}
 const REG=()=>({scopa:`<li>Prendi una carta uguale alla tua, oppure più carte che sommate danno il suo valore.</li><li>Se c’è la carta uguale, devi prendere quella e non la somma.</li><li>Fante vale 8, cavallo 9, re 10.</li><li>Se svuoti il tavolo fai scopa: 1 punto (non con l’ultima carta della partita).</li><li>Un punto ciascuno per: più carte, più denari, settebello, primiera.</li>`,
 asso:`<li>Si gioca come a scopa, ma l’asso prende tutte le carte sul tavolo.</li><li>${G.as===2?'Prende tutto anche se sul tavolo c’è un altro asso.':'Se sul tavolo c’è un altro asso, prende solo quello.'}</li><li>Se il tavolo è vuoto, l’asso resta lì.</li><li>Un punto ciascuno per: più carte, più denari, settebello, primiera. Più le scope.</li>`,
 briscola:`<li>Vince la carta più alta del seme giocato per primo. La briscola batte tutti gli altri semi.</li><li>Ordine: asso, tre, re, cavallo, fante, 7, 6, 5, 4, 2.</li><li>Punti: asso 11, tre 10, re 4, cavallo 3, fante 2.</li><li>Non sei obbligato a rispondere al seme.</li><li>Vince la mano chi supera 60 punti su 120.</li>`});
@@ -591,7 +596,7 @@ const chiudi=()=>$('dlg').close();
 $('dlg').addEventListener('cancel',e=>{if(G&&(G.over||G.fat)){e.preventDefault();chiudi();casa()}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='oaf')P.af=e.target.checked;if(e.target.id==='oai')P.aiuti=e.target.checked;if(e.target.id==='oas')P.as=e.target.checked?2:1;if(e.target.id==='ocf')P.conf=e.target.checked;if(e.target.id==='osl')P.slow=e.target.checked;if(e.target.id==='oal')P.all=e.target.checked;save();if(!G)home()});
 $('dlg').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
- if('x' in d)chiudi();else if('home' in d){chiudi();casa()}else if('pros' in d)prossima();else if(d.on)azione(d.on,d.v);else if(d.isc){chiudi();iscrivi(+d.isc)}else if(d.gioi){chiudi();sfida(+d.gioi,d.m)}else if(d.lez){chiudi();lezione(d.lez,0)}else if(d.gio){chiudi();G=null;home();sfida(0,d.gio)}else if('len' in d){chiudi();gioca(+d.o,d.m,+d.len)}else if('riv' in d){chiudi();gioca(G.o,G.mode,G.M.l)}
+ if('x' in d)chiudi();else if('home' in d){chiudi();casa()}else if('pros' in d)prossima();else if(d.on)azione(d.on,d.v);else if('ver' in d)novitaApp();else if(d.isc){chiudi();iscrivi(+d.isc)}else if(d.gioi){chiudi();sfida(+d.gioi,d.m)}else if(d.lez){chiudi();lezione(d.lez,0)}else if(d.gio){chiudi();G=null;home();sfida(0,d.gio)}else if('len' in d){chiudi();gioca(+d.o,d.m,+d.len)}else if('riv' in d){chiudi();gioca(G.o,G.mode,G.M.l)}
  else if(d.usa){const it=ITEM.find(q=>q.i===d.usa);P[it.t]=it.i;save();if('l' in d)premi();else{t.textContent='Fatto, lo vedi alla prossima partita';t.disabled=true}}
  else if(d.buy){const it=ITEM.find(q=>q.i===d.buy);if(P.g>=it.c){P.g-=it.c;P.own.push(it.i);P[it.t]=it.i;save();home();premi()}}});
 $('lista').addEventListener('click',e=>{const q=e.target.closest('[data-isc]');if(q)return iscrivi(+q.dataset.isc);const t=e.target.closest('.g');if(t)sfida(+t.dataset.o,t.dataset.m)});
@@ -604,7 +609,7 @@ $('tav').addEventListener('click',e=>{const t=e.target.closest('.c[data-c]');if(
 $('tav').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const t=e.target.closest('.c[data-c]');if(t){e.preventDefault();tocca(+t.dataset.c)}}});
 function casa(){gen++;stacca();const i=G?G.o:0;G=null;home();$('lista').children[Math.min(8,vinte(i)===1?i+1:i)].scrollIntoView({block:'center'})}
 $('esci').onclick=casa;
-$('aiu').onclick=regole;$('bp').onclick=premi;$('amico').onclick=amico;$('bg').onclick=gettoni;$('opz').onclick=opzioni;
+$('aiu').onclick=regole;$('ver').textContent=`Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}`;$('ver').onclick=novitaApp;$('bp').onclick=premi;$('amico').onclick=amico;$('bg').onclick=gettoni;$('opz').onclick=opzioni;
 $('resume').onclick=()=>{gen++;G=P.sv;talk='Dove eravamo rimasti?';open()};
 // apertura da link: ...#s123456
 const daLink=()=>{const m=/^#s(\d{6})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);P.on&&P.on.id===m[1]?riprendi():amico(m[1])}};
