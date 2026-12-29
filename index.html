@@ -454,6 +454,8 @@ function perche(){ // le quattro carte che contano per la primiera
  return`<details><summary>Primiera ${a[0]} a ${b[0]}: perché?</summary><p>Conta la carta migliore di ogni seme. Il 7 vale 21, il 6 vale 18, l’asso 16, il 5 vale 15, il 4 vale 14, il 3 vale 13, il 2 vale 12, le figure 10.${(a[2]===4)!==(b[2]===4)?' A chi manca un seme non può andare il punto.':''}</p>${a[1]}${b[1]}</details>`}
 // ===== GIOCO A DISTANZA =====
 // RETE = indirizzo del Realtime Database (lo mette build.js). Vuoto = funzione spenta.
+// Sicurezza: ogni giocatore ha una chiave segreta in /chiavi (illeggibile). Ogni mossa o cancellazione porta in /prove
+// la chiave e il numero di mossa: le regole la accettano solo se corrisponde. Vedi regole.py.
 // Stanza: g = {v: numero mossa, t: ora del server, s: stato in JSON}, f = frasi, p = presenza.
 // Lo stato sul server vede chi ha creato la partita come giocatore 0; gira() lo ribalta per l'ospite.
 const RETE='https://carte-c4f33-default-rtdb.europe-west1.firebasedatabase.app';
@@ -468,21 +470,26 @@ function gira(g){const x=clona(g);delete x.on;delete x.ult;delete x.o;if(O.me){x
 const url=p=>`${RETE.replace(/\/+$/,'')}/stanze/${O.id}${p}.json`;
 const ORA={'.sv':'timestamp'};
 const metti=(p,x)=>fetch(url(p),{method:'PUT',body:JSON.stringify(x)});
+const nuovaChiave=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let viaPost=false; // se il browser rifiuta PATCH si passa a POST con lo stesso significato
+async function insieme(dati){const b=RETE.replace(/\/+$/,'')+'/.json',manda1=()=>fetch(b+(viaPost?'?x-http-method-override=PATCH':''),{method:viaPost?'POST':'PATCH',body:JSON.stringify(dati)});
+ try{return await manda1()}catch(e){viaPost=!viaPost;try{return await manda1()}catch(z){viaPost=!viaPost;throw z}}}
+const firmata=(o,v)=>({['prove/'+o.id]:{k:o.k,v}});
 async function leggi(){const o=O,q=await fetch(url(''),{cache:'no-store'});if(!q.ok)throw q.status;const d=await q.json();if(o===O&&d)O.db=d;return d}
 function manda(g,mv){ // mette in coda la mossa e la spedisce; se manca la rete riprova
- O.v++;O.doc={...O.doc,st:1,g:gira(g),mv:{...mv,p:O.me}};O.coda.push({v:O.v,s:JSON.stringify(O.doc)});spedisci()}
+ O.v++;O.doc={...O.doc,st:1,g:gira(g),mv:{...mv,p:O.me}};O.coda.push({v:O.v,s:JSON.stringify(O.doc),entra:O.entra});O.entra=false;spedisci()}
 async function spedisci(){const o=O;if(!o||o.invio||!o.coda.length)return;o.invio=true;const q=o.coda[0];
- try{const x=await metti('/g',{v:q.v,t:ORA,s:q.s});if(o!==O)return;
-  if(x.ok){o.coda.shift();linea('')}
+ try{const x=await insieme({[`stanze/${o.id}/g`]:{v:q.v,t:ORA,s:q.s},...firmata(o,q.v),...(q.entra?{[`chiavi/${o.id}/1`]:o.k}:{})});if(o!==O)return;
+  if(x.ok){o.coda.shift();ricorda(o.id);linea('')}
   else if(x.status===401||x.status===403||x.status===412){ // gia' arrivata, oppure l'altro ha scritto prima: fa fede il server
-   const d=await leggi();if(o!==O)return;if(d&&d.g&&d.g.v===q.v&&d.g.s===q.s)o.coda.shift();else{o.coda=[];if(d&&d.g)carica(JSON.parse(d.g.s),d.g.v)}}
+   const d=await leggi();if(o!==O)return;if(d&&d.g&&d.g.v===q.v&&d.g.s===q.s)o.coda.shift();else{o.coda=[];if(!d||!d.g)return sparita();if(q.entra){stacca();G=null;gen++;home();return errore('Qualcuno è entrato prima di te in questa partita.')}carica(JSON.parse(d.g.s),d.g.v)}}
   else throw x.status;
   o.invio=false;if(o.coda.length)spedisci();else novita()}
  catch(e){if(o!==O)return;linea('Connessione assente, riprovo…');setTimeout(()=>{o.invio=false;if(o===O)spedisci()},2000)}}
 function linea(t){if(O)O.avviso=t;if(G&&G.on)stato()}
 function stato(){if(!G||!G.on||!O)return;const via=Date.now()-O.visto>60000,e=$('ris');e.hidden=false;
- e.textContent=O.avviso||(via?`${G.on.n} non è collegato ora. La partita resta salvata.`:O.testo||`Collegato con ${G.on.n}`)}
-function attacca(id,me){stacca();O={id,me,v:0,doc:null,db:{},coda:[],arrivi:[],visto:Date.now(),avviso:''};const o=O;
+ e.textContent=O.avviso||(via?`${G.on.n} non è collegato ora. La partita resta per 2 ore.`:O.testo||`Collegato con ${G.on.n}`)}
+function attacca(id,me,k){stacca();O={id,me,k,entra:false,v:0,doc:null,db:{},coda:[],arrivi:[],visto:Date.now(),avviso:''};const o=O;
  const evento=(e,patch)=>{if(o!==O)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;
   const k=m.path.split('/').filter(Boolean),dai=(k,v)=>{if(!k.length){O.db=v||{};return}let q=O.db;for(const a of k.slice(0,-1))q=q[a]=q[a]&&typeof q[a]==='object'?q[a]:{};q[k[k.length-1]]=v};
   if(patch)for(const a in m.data)dai([...k,...a.split('/')],m.data[a]);else dai(k,m.data);novita()};
@@ -491,11 +498,13 @@ function attacca(id,me){stacca();O={id,me,v:0,doc:null,db:{},coda:[],arrivi:[],v
  const vivo=()=>{if(!document.hidden&&o===O&&o.v)metti('/p/'+me,ORA).catch(()=>{})};o.viva=setInterval(vivo,20000);setTimeout(vivo,800);
  o.vis=()=>{if(!document.hidden){vivo();leggi().then(d=>{if(o===O&&d)novita()}).catch(()=>{});if(o.es.readyState===2)apri()}};document.addEventListener('visibilitychange',o.vis)}
 function stacca(){if(!O)return;clearInterval(O.giro);clearInterval(O.viva);O.es&&O.es.close();document.removeEventListener('visibilitychange',O.vis);O=null}
+async function sparita(){const o=O;if(!o||o.fine)return;const n=G&&G.on?G.on.n:'';o.fine=true;stacca();gen++;G=null;P.on=null;save();home();dlg(`<h2>Partita chiusa</h2><p>${n?`La partita con ${n} non c’è più: è stata eliminata oppure è scaduta.`:'Questa partita non c’è più.'}</p><button class="b" data-x>Va bene</button>`)}
 function novita(){const d=O.db,io=O.me,p=d.p&&d.p[1-io],f=d.f&&d.f[1-io]||'';
  if(p&&p!==O.p){if(O.p)O.visto=Date.now();else if(Math.abs(Date.now()-p)<60000)O.visto=Date.now();O.p=p;if(G&&G.on)stato()}
  if(f!==O.f){const t=FRASI[parseInt(f)];if(O.f!==undefined&&t&&G&&G.on){O.detto=Date.now();talk=t;$('say').textContent=t}O.f=f}
  if(O.f===undefined&&d.g)O.f=f;
- if(!d.g||d.g.v<=O.v)return;let doc;try{doc=JSON.parse(d.g.s)}catch(e){return}
+ if(!d.g){const o=O;if(o.v&&!o.controllo){o.controllo=true;leggi().then(z=>{o.controllo=false;if(o===O&&!o.fine)if(!z||!z.g)sparita();else novita()}).catch(()=>{o.controllo=false})}return}
+ if(d.g.v<=O.v)return;let doc;try{doc=JSON.parse(d.g.s)}catch(e){return}
  if(!G||!G.on){if(doc.st)carica(doc,d.g.v);return}
  if(O.coda.length)return; // decide spedisci()
  const u=O.arrivi[O.arrivi.length-1];if(u&&u.v>=d.g.v)return;O.arrivi.push({v:d.g.v,doc});O.visto=Date.now();
@@ -505,7 +514,15 @@ function consuma(){ // gioca la mossa arrivata dall'amico
  if(O.arrivi.length||a.v!==O.v+1||m.c===undefined||m.p===O.me||!G.h[1].includes(m.c)){const z=O.arrivi.pop()||a;return carica(z.doc,z.v)}
  O.v=a.v;O.doc=a.doc;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
  if(G.mode==='briscola'){E.bplay(G,m.c);draw();next()}else fai({c:m.c,take:(m.take||[]).filter(c=>G.table.includes(c))})}
-function carica(doc,v){gen++;chiudi();O.arrivi=[];O.coda=[];O.v=v;O.doc=doc;const amico=persona(doc.gi[1-O.me]||{});G={...gira(numeri(doc.g)),o:0,on:amico};P.on={id:O.id,me:O.me,n:amico.n};save();talk=amico.hi;open()}
+function carica(doc,v){gen++;chiudi();O.arrivi=[];O.coda=[];O.v=v;O.doc=doc;const amico=persona(doc.gi[1-O.me]||{});G={...gira(numeri(doc.g)),o:0,on:amico};P.on={id:O.id,me:O.me,n:amico.n,k:O.k};ricorda(O.id);talk=amico.hi;open()}
+// pulizia: ogni telefono ricorda i codici delle sue partite e, all'avvio, cancella dal database quelle ferme da 2 ore
+const SCADE=2*36e5;
+function ricorda(id){P.stanze={...P.stanze,[id]:Date.now()};save()}
+async function pulisci(){if(!RETE)return;if(P.on&&!(P.stanze&&P.stanze[P.on.id]))ricorda(P.on.id);
+ for(const id in P.stanze||{}){if(Date.now()-P.stanze[id]<SCADE||O&&O.id===id)continue;
+  try{const u=`${RETE.replace(/\/+$/,'')}/stanze/${id}`,q=await fetch(u+'/g/t.json',{cache:'no-store'});if(!q.ok)continue;const t=await q.json();
+   if(t){if(Date.now()-t<SCADE){P.stanze[id]=t;save();continue}if(!(await insieme({['stanze/'+id]:null,['chiavi/'+id]:null,['prove/'+id]:null})).ok)continue}
+   if(O&&O.id===id)continue;delete P.stanze[id];if(P.on&&P.on.id===id)P.on=null;save();if(!G)home()}catch(e){return}}}
 const errore=t=>dlg(`<h2>Non va</h2><p>${t}</p><button class="b" data-on="menu">Riprova</button><button class="b w" data-x>Chiudi</button>`);
 const NORETE='Non riesco a collegarmi. Controlla internet e riprova.';
 let cod='',scelta={m:'scopa',v:11};
@@ -513,25 +530,31 @@ const testoMeta=(m,v)=>v?m==='briscola'?`vince chi fa ${v} ${v===1?'mano':'mani'
 function punti(){const{m,v}=scelta,b=m==='briscola',q=b?[0,2,3,5]:[0,5,11,15,21,31];
  dlg(`<h2>${GIO[m]}</h2><p>${b?'Quante mani bisogna vincere?':'A quanti punti si arriva?'}</p><div class="pti">${q.map(x=>`<button class="b ${x===v?'':'w'}" data-on="pt" data-v="${x}" aria-pressed="${x===v}">${x||'Una mano'}</button>`).join('')}</div><p>Oppure scegli tu il numero:</p><div class="pas"><button class="b w" data-on="pt" data-v="${Math.max(0,v-1)}" aria-label="Uno in meno">−</button><b aria-live="polite">${v||'Una mano'}</b><button class="b w" data-on="pt" data-v="${Math.min(b?9:99,v?v+1:b?2:1)}" aria-label="Uno in più">+</button></div><button class="b im" data-on="parti">Invita: ${testoMeta(m,v)}</button><button class="b w" data-on="crea2">Indietro</button>`)}
 function amico(id){cod=typeof id==='string'?id:'';if(!RETE)return dlg(`<h2>Gioca con un amico</h2><p>Il gioco a distanza non è ancora attivo.</p><button class="b" data-x>Va bene</button>`);
- if(P.on&&!cod)return dlg(`<h2>${P.on.n?`Partita con ${P.on.n}`:'Partita in attesa'}</h2><p>Codice ${P.on.id}</p><button class="b" data-on="riprendi">Riprendi</button><button class="b w" data-on="menu">Altra partita</button><button class="b w" data-x>Chiudi</button>`);
+ if(P.on&&!cod)return dlg(`<h2>${P.on.n?`Partita con ${P.on.n}`:'Partita in attesa'}</h2><p>Codice ${P.on.id}</p><button class="b" data-on="riprendi">${P.on.n?'Riprendi':'Mostra link e codice'}</button><button class="b w" data-on="menu">Altra partita</button><button class="b im" data-on="elimina">Elimina partita online</button><button class="b w" data-x>Chiudi</button>`);
  menu()}
 function menu(){P.io=P.io||{n:'',f:0};
  dlg(`<h2>${cod?'Ti hanno invitato!':'Gioca con un amico'}</h2><label for="ion">Come ti chiami?</label><input type="text" id="ion" maxlength="14" autocomplete="off"><p>Scegli una faccia</p><div class="fac">${FACCE.map((f,i)=>`<button class="${i===P.io.f?'si':''}" data-on="faccia" data-v="${i}" aria-label="Faccia ${i+1}">${av(f)}</button>`).join('')}</div>${cod?`<button class="b" data-on="entra">Entra e gioca</button>`:`<button class="b" data-on="crea">Invita un amico</button><h3 style="margin-top:18px">Hai ricevuto un codice?</h3><input type="tel" id="ioc" maxlength="7" placeholder="123456" aria-label="Codice di 6 cifre" autocomplete="off"><button class="b w" style="margin-top:0" data-on="entra">Entra con il codice</button>`}<p class="err" id="ioe" role="alert"></p><button class="b w" data-x>Chiudi</button>`);$('ion').value=P.io.n}
 function chiSono(){const n=nomeOk($('ion').value);if(!n){$('ioe').textContent='Scrivi prima il tuo nome';$('ion').focus();return false}P.io.n=n;save();return true}
 function invito(){const l=`${location.origin}${location.pathname}#s${O.id}`,mt=O.doc.tg===undefined?'':testoMeta(O.doc.m,O.doc.tg),t=`Giochiamo a ${GIO[O.doc.m].toLowerCase()}?${mt?` (${mt})`:''} Tocca qui: ${l}`;
- dlg(`<h2>Invita il tuo amico</h2><p><b>${GIO[O.doc.m]}${mt?', '+mt:''}</b></p><p>Mandagli il link. Oppure digli questo codice:</p><div id="cod">${O.id.slice(0,3)} ${O.id.slice(3)}</div><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Manda su WhatsApp</a><button class="b w" data-on="copia" data-v="${l}">Copia il link</button><p style="margin-top:14px" aria-live="polite">Aspetto che entri. La partita parte da sola.</p><button class="b w" data-x>Chiudi</button>`)}
+ dlg(`<h2>Invita il tuo amico</h2><p><b>${GIO[O.doc.m]}${mt?', '+mt:''}</b></p><p>Mandagli il link. Oppure digli questo codice:</p><div id="cod">${O.id.slice(0,3)} ${O.id.slice(3)}</div><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Manda su WhatsApp</a><button class="b w" data-on="copia" data-v="${l}">Copia il link</button><button class="b w" data-on="copiac" data-v="${O.id}">Copia solo il codice</button><p style="margin-top:14px" aria-live="polite">Aspetto che entri. La partita parte da sola. Se chiudi, ritrovi link e codice toccando “Partita in attesa”.</p><button class="b w" data-x>Chiudi</button><button class="b im" data-on="elimina">Elimina partita online</button>`)}
 async function crea(m,tg){try{
- for(let k=0;k<5;k++){const id=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);attacca(id,0);O.doc={st:0,m,l:0,tg,gi:[{n:P.io.n,f:P.io.f}],as:P.as,af:P.af?1:0};
-  const x=await metti('/g',{v:1,t:ORA,s:JSON.stringify(O.doc)});if(x.ok){O.v=1;P.on={id,me:0,n:''};save();if(!G)home();return invito()}if(x.status!==401&&x.status!==403)throw x.status}
+ for(let k=0;k<5;k++){const id=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);attacca(id,0,nuovaChiave());O.doc={st:0,m,l:0,tg,gi:[{n:P.io.n,f:P.io.f}],as:P.as,af:P.af?1:0};
+  const x=await insieme({[`stanze/${id}/g`]:{v:1,t:ORA,s:JSON.stringify(O.doc)},['chiavi/'+id]:{0:O.k},...firmata(O,1)});if(x.ok){O.v=1;P.on={id,me:0,n:'',k:O.k};ricorda(id);if(!G)home();return invito()}if(x.status!==401&&x.status!==403)throw x.status}
  throw 0}catch(e){stacca();errore(NORETE)}}
-async function entra(id){try{attacca(id,1);const d=await leggi();if(!d||!d.g){stacca();return errore('Nessuna partita con questo codice. Controlla le cifre.')}
+async function entra(id){if(P.on&&P.on.id===id){chiudi();return riprendi()}try{attacca(id,1,nuovaChiave());const d=await leggi();if(!d||!d.g){stacca();return errore('Nessuna partita con questo codice. Controlla le cifre.')}
  const doc=JSON.parse(d.g.s);
- if(doc.st){const[a,b]=doc.gi.map(persona);return dlg(`<h2>Partita già iniziata</h2><p>Giocano ${a.n} e ${b.n}. Tu chi sei?</p><button class="b" data-on="sono" data-v="0">${a.n}</button><button class="b" data-on="sono" data-v="1">${b.n}</button><button class="b w" data-x>Nessuno dei due</button>`)}
+ if(doc.st){stacca();return errore('Questa partita è già iniziata tra due giocatori. Se sei uno dei due, riaprila dallo stesso telefono e dallo stesso browser di prima.')}
  // l'ospite entra e da' le carte della prima mano
  O.v=d.g.v;doc.gi=[doc.gi[0],{n:P.io.n,f:P.io.f}];O.doc=doc;if(!GIO[doc.m])throw 0;
- const g=E.start(doc.m,Math.random()*2|0,!!doc.af,doc.as===2?2:1);g.M={l:[0,1,2].includes(doc.l)?doc.l:0,...(Number.isInteger(doc.tg)&&doc.tg>=0&&doc.tg<100?{tg:doc.tg}:{}),tot:[0,0],f:g.turn,k:1};manda(g,{n:1});const c=O.coda,v=O.v,D=O.doc;carica(D,v);O.coda=c;spedisci()}
+ const g=E.start(doc.m,Math.random()*2|0,!!doc.af,doc.as===2?2:1);g.M={l:[0,1,2].includes(doc.l)?doc.l:0,...(Number.isInteger(doc.tg)&&doc.tg>=0&&doc.tg<100?{tg:doc.tg}:{}),tot:[0,0],f:g.turn,k:1};O.entra=true;manda(g,{n:1});const c=O.coda,v=O.v,D=O.doc;carica(D,v);O.coda=c;spedisci()}
  catch(e){stacca();errore(NORETE)}}
-async function riprendi(){const p=P.on;if(!RETE||!p)return;try{attacca(p.id,p.me);const d=await leggi();if(!d||!d.g){stacca();P.on=null;save();home();return errore('Questa partita non c’è più.')}
+async function elimina(){const p=P.on;if(!p)return chiudi();const io={id:p.id,k:p.k};if(O)O.fine=true;stacca();
+ try{const x=await insieme({['stanze/'+p.id]:null,['chiavi/'+p.id]:null,...firmata(io,-1)});
+  if(!x.ok){const q=await fetch(`${RETE.replace(/\/+$/,'')}/stanze/${p.id}/g/v.json`,{cache:'no-store'});if(!q.ok||await q.json()!==null)return errore('Non sono riuscito a eliminarla ora. Se resta ferma, dopo 2 ore si cancella da sola.')}
+  else fetch(`${RETE.replace(/\/+$/,'')}/prove/${p.id}.json`,{method:'PUT',body:'null'}).catch(()=>{});
+  if(P.stanze)delete P.stanze[p.id];P.on=null;save();home();dlg('<h2>Partita eliminata</h2><p>Non è più nel database.</p><button class="b" data-x>Va bene</button>')}
+ catch(e){errore(NORETE)}}
+async function riprendi(){const p=P.on;if(!RETE||!p)return;try{attacca(p.id,p.me,p.k);const d=await leggi();if(!d||!d.g){stacca();P.on=null;save();home();return errore('Questa partita non c’è più.')}
  const doc=JSON.parse(d.g.s);if(doc.st)carica(doc,d.g.v);else{O.v=d.g.v;O.doc=doc;invito()}}catch(e){stacca();errore(NORETE)}}
 function frasi(){dlg(`<h2>Di’ qualcosa</h2>${FRASI.map((f,i)=>`<button class="b w" data-on="frase" data-v="${i}">${f}</button>`).join('')}<button class="b" data-x>Niente</button>`)}
 function azione(a,v){
@@ -544,8 +567,10 @@ function azione(a,v){
  else if(a==='crea2')menu()
  else if(a==='parti'){dlg('<h2>Un attimo…</h2>');crea(scelta.m,scelta.v)}
  else if(a==='entra'){if(!chiSono())return;const id=cod||$('ioc').value.replace(/\D/g,'');if(id.length!==6)return void($('ioe').textContent='Il codice ha 6 cifre');dlg('<h2>Un attimo…</h2>');entra(id)}
- else if(a==='sono'){P.on={id:O.id,me:+v,n:''};save();chiudi();riprendi()}
- else if(a==='copia'){const b=$('dc').querySelector('[data-on=copia]');navigator.clipboard.writeText(v).then(()=>b.textContent='Copiato',()=>b.textContent=v)}
+ else if(a==='copia'||a==='copiac'){const b=$('dc').querySelector(`[data-on=${a}]`),t=a==='copia'?'Copia il link':'Copia solo il codice';clearTimeout(b.tm);navigator.clipboard.writeText(v).then(()=>{b.textContent='Copiato!';b.tm=setTimeout(()=>b.textContent=t,1500)},()=>b.textContent=v)}
+ else if(a==='elimina')dlg(`<h2>Eliminare la partita?</h2><p>${P.on&&P.on.n?`Sparisce per te e per ${P.on.n}.`:'Il link e il codice non varranno più.'} Non si può annullare.</p><button class="b im" data-on="elimina2">Sì, elimina</button><button class="b w" data-on="tieni">No, tienila</button>`)
+ else if(a==='tieni'){if(O&&!G)invito();else chiudi()}
+ else if(a==='elimina2'){dlg('<h2>Un attimo…</h2>');elimina()}
  else if(a==='frase'){chiudi();metti('/f/'+O.me,`${v}|${Date.now()}`).catch(()=>{});nota='Hai detto: '+FRASI[v];if(!show)draw()}
  else if(a==='avanti'){chiudi();const z=O.arrivi.pop();if(z)return carica(z.doc,z.v);
   const M=G.M,g=E.start(G.mode,1-M.f,G.af,G.as);g.M={l:M.l,...(M.tg===undefined?{}:{tg:M.tg}),tot:M.fin?[0,0]:M.dopo,f:1-M.f,k:(M.k||0)+1};const amico=G.on;manda(g,{n:1});gen++;G={...g,o:0,on:amico};talk='Si riparte!';open()}}
@@ -555,7 +580,7 @@ function fineOn(){
  if(fin){P.amici=P.amici||{};const z=P.amici[o.n]=P.amici[o.n]||[0,0];
   if(P.conto!==k){P.conto=k;if(A!==B)z[A>B?0:1]++;P.g+=A>B?15:5;save()}
   x=`<p style="margin-top:12px">Hai guadagnato <b>${A>B?15:5} gettoni</b>.</p><p>Sfide contro ${o.n}: tu <b>${z[0]}</b>, ${o.n} <b>${z[1]}</b></p>`}
- dlg(`<div style="display:flex;gap:14px;align-items:center">${testa(o)}<div><h2 style="margin:0">${fin?A>B?'Hai vinto!':A<B?'Ha vinto '+o.n:'Pareggio':a>b?'Mano tua!':a<b?'Mano persa':'Mano pari'}</h2><p>${fin?A>B?o.ow:A<B?o.ol:'Ci vuole la bella!':A===B?'Siete pari.':A>B?'Sei in vantaggio.':`${o.n} è in vantaggio.`}</p></div></div>${tabella(r,tot,tg,o,bri)}${x}<p id="pronto" style="font-weight:700;margin-top:10px" aria-live="polite">${O.arrivi.length?o.n+' è già pronto':''}</p><button class="b" data-on="avanti">${fin?'Rivincita':'Prossima mano'}</button><button class="b w" data-home>${fin?'Torna in piazza':'Smetti, riprendi dopo'}</button>`)}
+ dlg(`<div style="display:flex;gap:14px;align-items:center">${testa(o)}<div><h2 style="margin:0">${fin?A>B?'Hai vinto!':A<B?'Ha vinto '+o.n:'Pareggio':a>b?'Mano tua!':a<b?'Mano persa':'Mano pari'}</h2><p>${fin?A>B?o.ow:A<B?o.ol:'Ci vuole la bella!':A===B?'Siete pari.':A>B?'Sei in vantaggio.':`${o.n} è in vantaggio.`}</p></div></div>${tabella(r,tot,tg,o,bri)}${x}<p id="pronto" style="font-weight:700;margin-top:10px" aria-live="polite">${O.arrivi.length?o.n+' è già pronto':''}</p><button class="b" data-on="avanti">${fin?'Rivincita':'Prossima mano'}</button><button class="b w" data-home>${fin?'Torna in piazza':'Smetti, riprendi entro 2 ore'}</button>`)}
 
 function tabella(r,tot,tg,o,bri){return`<div style="margin-top:12px"><div class="r"><span></span><b>Tu</b><span>${av(o).replace('class="av"','width="34" style="border-radius:50%"')}</span></div>${r.rows.map(q=>`<div class="r"><span>${q[0]}</span><span>${q[1]}</span><span>${q[2]}</span></div>`).join('')}${bri?'':`<div class="r"><b style="text-align:left">Questa mano</b><b>${r.t[0]}</b><b>${r.t[1]}</b></div>`}${tg?`<div class="r tt"><b style="text-align:left">${bri?'Mani vinte':'Partita'}, si arriva a ${tg}</b><b>${tot[0]}</b><b>${tot[1]}</b></div>`:''}${bri?'':perche()}</div>`;}
 function fine(){
@@ -584,7 +609,7 @@ function premi(){dlg(`<h2>Premi</h2><p>Hai ${P.g} gettoni.</p>${ITEM.map(t=>{con
 const ck=(i,v,t)=>`<label class="op"><input type="checkbox" id="${i}" ${v?'checked':''}>${t}</label>`;
 const ASSO=()=>ck('oas',P.as===2,'L’asso prende sempre tutto, anche se in tavola c’è un altro asso')+ck('oaf',P.af,'L’asso che svuota il tavolo vale scopa');
 // VERSIONI: a ogni consegna aggiungere una riga in cima
-const VERSIONI=[['1.4','29/12/2026','Numero di versione ed elenco delle novità'],['1.3','29/12/2026','Tra amici si sceglie a quanti punti arrivare'],['1.2','29/12/2026','Gioco a distanza tra due telefoni, carte animate, lezioni, ultima mossa, gettoni per le iscrizioni'],['1.1','28/12/2026','Un tocco per giocare la carta, ritmo più veloce'],['1.0','28/12/2026','Prima versione: 9 avversari, scopa, briscola e asso piglia tutto']];
+const VERSIONI=[['1.6','29/12/2026','Partite tra amici: si eliminano a mano o da sole dopo 2 ore ferme, si copia anche solo il codice, chiave segreta per ogni giocatore'],['1.5','29/12/2026','Pulizia automatica delle partite tra amici'],['1.4','29/12/2026','Numero di versione ed elenco delle novità'],['1.3','29/12/2026','Tra amici si sceglie a quanti punti arrivare'],['1.2','29/12/2026','Gioco a distanza tra due telefoni, carte animate, lezioni, ultima mossa, gettoni per le iscrizioni'],['1.1','28/12/2026','Un tocco per giocare la carta, ritmo più veloce'],['1.0','28/12/2026','Prima versione: 9 avversari, scopa, briscola e asso piglia tutto']];
 function novitaApp(){dlg(`<h2>Versione ${VERSIONI[0][0]}</h2>${VERSIONI.map(v=>`<h3 style="margin-top:14px">${v[0]} <small style="font-family:Verdana,sans-serif;font-size:15px">del ${v[1]}</small></h3><p>${v[2]}</p>`).join('')}<button class="b" data-x>Chiudi</button>`)}
 function opzioni(){dlg(`<h2>Opzioni</h2>${ck('oai',P.aiuti,'Mostra gli aiuti sulle carte')}${ck('ocf',P.conf,'Chiedi conferma prima di giocare la carta')}${ck('osl',P.slow,'Ritmo lento')}<h3 style="margin-top:14px">Asso piglia tutto</h3>${ASSO()}<h3 style="margin-top:14px">Avversari</h3>${ck('oal',P.all,'Apri subito tutti gli avversari')}<button class="b" data-x>Fatto</button><button class="ver" data-ver>Versione ${VERSIONI[0][0]} del ${VERSIONI[0][1]}</button>`)}
 const REG=()=>({scopa:`<li>Prendi una carta uguale alla tua, oppure più carte che sommate danno il suo valore.</li><li>Se c’è la carta uguale, devi prendere quella e non la somma.</li><li>Fante vale 8, cavallo 9, re 10.</li><li>Se svuoti il tavolo fai scopa: 1 punto (non con l’ultima carta della partita).</li><li>Un punto ciascuno per: più carte, più denari, settebello, primiera.</li>`,
@@ -615,6 +640,6 @@ $('resume').onclick=()=>{gen++;G=P.sv;talk='Dove eravamo rimasti?';open()};
 const daLink=()=>{const m=/^#s(\d{6})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);P.on&&P.on.id===m[1]?riprendi():amico(m[1])}};
 addEventListener('hashchange',daLink);
 addEventListener('resize',()=>G&&!$('game').hidden&&draw());
-home();daLink();
+home();daLink();setTimeout(pulisci,3000);setInterval(()=>document.hidden||pulisci(),6e5);
 }</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
