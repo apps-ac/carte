@@ -140,6 +140,7 @@ dialog::backdrop{background:#062430cc}
 dialog h2{font-size:34px;margin-bottom:10px}
 dialog .b{width:100%;margin-top:12px}
 .b.im{background:var(--rosso);color:#fff;box-shadow:0 4px 0 #84190f}
+.pti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-bottom:16px}.pti .b{padding:8px 4px}.pas{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;margin-bottom:12px}.pas b{font:400 34px/1 var(--t)}.pas .b{font-size:28px;margin-top:6px}
 #cod{font:400 52px/1 var(--t);text-align:center;letter-spacing:.04em;margin:14px 0}
 dialog input[type=text],dialog input[type=tel]{width:100%;min-height:54px;font-family:inherit;font-weight:700;font-size:22px;padding:8px 14px;border:3px solid var(--blu);border-radius:12px;background:#fff;color:var(--ink);margin:6px 0 12px}
 dialog a.b{display:grid;place-items:center;text-decoration:none;font-weight:700;color:var(--ink)}
@@ -327,6 +328,7 @@ function gettoni(){const n=OPP.findIndex((o,i)=>!aperto(i));
 <h3 style="margin-top:14px">Come si guadagnano</h3><div class="r2"><span>Vinci contro ${OPP[0].n}, partita breve</span><b>+${vince(0,0)}</b><span>Vinci contro ${OPP[0].n}, partita normale</span><b>+${vince(0,1)}</b><span>Prima vittoria a quel gioco</span><b>+10</b><span>Ogni scopa</span><b>+2</b><span>Settebello</span><b>+5</b><span>Briscola: mano con più di 80 punti</span><b>+5</b><span>Perdi la partita</span><b>+5</b></div><p>Più l’avversario è forte, più si vince.</p>
 <h3 style="margin-top:14px">A cosa servono</h3>${n>0?`<p>Prossima iscrizione: ${OPP[n].n}, ${COSTO[n]} gettoni. Ne hai ${P.g}.</p>${barra(n)}`:'<p>Hai già aperto tutti gli avversari.</p>'}<p style="margin-top:8px">Si paga una volta sola. Puoi anche comprare tovaglie e dorsi in Premi.</p>
 <button class="b" data-x>Ho capito</button>`)}
+const meta=g=>g.M.tg===undefined?lens(g.mode)[g.M.l][2]:g.M.tg; // punti o mani da raggiungere, 0 = una mano
 const avv=()=>G.on||OPP[G.o];
 const vinte=o=>Object.keys(GIO).filter(m=>P.w[OPP[o].id+m]).length;
 const aperto=o=>o===0||P.all||!!P.iscr[OPP[o].id];
@@ -394,7 +396,7 @@ function draw(){
  const prima=posti();
  const o=avv(),b=G.mode==='briscola',mio=G.turn===0&&!G.fat&&!show&&!G.over&&G.tk.length<2;
  $('game').className=ITEM.find(x=>x.i===P.p).k||'';
- $('gt').textContent=GIO[G.mode];$('ris').hidden=!G.M.l;$('ris').textContent=G.M.l?`${b?'Mani vinte':'Punti'}: ${o.n} ${G.M.tot[1]}, tu ${G.M.tot[0]} (si arriva a ${lens(G.mode)[G.M.l][2]})`:'';if(G.on&&O){O.testo=$('ris').textContent;stato()}$('oa').innerHTML=av(o);$('say').textContent=talk;
+ $('gt').textContent=GIO[G.mode];$('ris').hidden=!meta(G);$('ris').textContent=meta(G)?`${b?'Mani vinte':'Punti'}: ${o.n} ${G.M.tot[1]}, tu ${G.M.tot[0]} (si arriva a ${meta(G)})`:'';if(G.on&&O){O.testo=$('ris').textContent;stato()}$('oa').innerHTML=av(o);$('say').textContent=talk;
  const oh=G.h[1].length-(show&&show.p===1?1:0);$('ob').innerHTML=back().repeat(oh);
  const pt=i=>b?`${E.score(G).t[i]} punti`:`${G.p[i].length} carte, ${G.sc[i]} ${G.sc[i]===1?'scopa':'scope'}`;
  $('po').textContent=pt(1);$('pm').textContent='Tu: '+pt(0);
@@ -504,17 +506,20 @@ function consuma(){ // gioca la mossa arrivata dall'amico
 function carica(doc,v){gen++;chiudi();O.arrivi=[];O.coda=[];O.v=v;O.doc=doc;const amico=persona(doc.gi[1-O.me]||{});G={...gira(numeri(doc.g)),o:0,on:amico};P.on={id:O.id,me:O.me,n:amico.n};save();talk=amico.hi;open()}
 const errore=t=>dlg(`<h2>Non va</h2><p>${t}</p><button class="b" data-on="menu">Riprova</button><button class="b w" data-x>Chiudi</button>`);
 const NORETE='Non riesco a collegarmi. Controlla internet e riprova.';
-let cod='';
+let cod='',scelta={m:'scopa',v:11};
+const testoMeta=(m,v)=>v?m==='briscola'?`vince chi fa ${v} ${v===1?'mano':'mani'}`:`si arriva a ${v} punti`:'una mano sola';
+function punti(){const{m,v}=scelta,b=m==='briscola',q=b?[0,2,3,5]:[0,5,11,15,21,31];
+ dlg(`<h2>${GIO[m]}</h2><p>${b?'Quante mani bisogna vincere?':'A quanti punti si arriva?'}</p><div class="pti">${q.map(x=>`<button class="b ${x===v?'':'w'}" data-on="pt" data-v="${x}" aria-pressed="${x===v}">${x||'Una mano'}</button>`).join('')}</div><p>Oppure scegli tu il numero:</p><div class="pas"><button class="b w" data-on="pt" data-v="${Math.max(0,v-1)}" aria-label="Uno in meno">−</button><b aria-live="polite">${v||'Una mano'}</b><button class="b w" data-on="pt" data-v="${Math.min(b?9:99,v?v+1:b?2:1)}" aria-label="Uno in più">+</button></div><button class="b im" data-on="parti">Invita: ${testoMeta(m,v)}</button><button class="b w" data-on="crea2">Indietro</button>`)}
 function amico(id){cod=typeof id==='string'?id:'';if(!RETE)return dlg(`<h2>Gioca con un amico</h2><p>Il gioco a distanza non è ancora attivo.</p><button class="b" data-x>Va bene</button>`);
  if(P.on&&!cod)return dlg(`<h2>${P.on.n?`Partita con ${P.on.n}`:'Partita in attesa'}</h2><p>Codice ${P.on.id}</p><button class="b" data-on="riprendi">Riprendi</button><button class="b w" data-on="menu">Altra partita</button><button class="b w" data-x>Chiudi</button>`);
  menu()}
 function menu(){P.io=P.io||{n:'',f:0};
  dlg(`<h2>${cod?'Ti hanno invitato!':'Gioca con un amico'}</h2><label for="ion">Come ti chiami?</label><input type="text" id="ion" maxlength="14" autocomplete="off"><p>Scegli una faccia</p><div class="fac">${FACCE.map((f,i)=>`<button class="${i===P.io.f?'si':''}" data-on="faccia" data-v="${i}" aria-label="Faccia ${i+1}">${av(f)}</button>`).join('')}</div>${cod?`<button class="b" data-on="entra">Entra e gioca</button>`:`<button class="b" data-on="crea">Invita un amico</button><h3 style="margin-top:18px">Hai ricevuto un codice?</h3><input type="tel" id="ioc" maxlength="7" placeholder="123456" aria-label="Codice di 6 cifre" autocomplete="off"><button class="b w" style="margin-top:0" data-on="entra">Entra con il codice</button>`}<p class="err" id="ioe" role="alert"></p><button class="b w" data-x>Chiudi</button>`);$('ion').value=P.io.n}
 function chiSono(){const n=nomeOk($('ion').value);if(!n){$('ioe').textContent='Scrivi prima il tuo nome';$('ion').focus();return false}P.io.n=n;save();return true}
-function invito(){const l=`${location.origin}${location.pathname}#s${O.id}`,t=`Giochiamo a ${GIO[O.doc.m].toLowerCase()}? Tocca qui: ${l}`;
- dlg(`<h2>Invita il tuo amico</h2><p>Mandagli il link. Oppure digli questo codice:</p><div id="cod">${O.id.slice(0,3)} ${O.id.slice(3)}</div><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Manda su WhatsApp</a><button class="b w" data-on="copia" data-v="${l}">Copia il link</button><p style="margin-top:14px" aria-live="polite">Aspetto che entri. La partita parte da sola.</p><button class="b w" data-x>Chiudi</button>`)}
-async function crea(m,l){try{
- for(let k=0;k<5;k++){const id=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);attacca(id,0);O.doc={st:0,m,l,gi:[{n:P.io.n,f:P.io.f}],as:P.as,af:P.af?1:0};
+function invito(){const l=`${location.origin}${location.pathname}#s${O.id}`,mt=O.doc.tg===undefined?'':testoMeta(O.doc.m,O.doc.tg),t=`Giochiamo a ${GIO[O.doc.m].toLowerCase()}?${mt?` (${mt})`:''} Tocca qui: ${l}`;
+ dlg(`<h2>Invita il tuo amico</h2><p><b>${GIO[O.doc.m]}${mt?', '+mt:''}</b></p><p>Mandagli il link. Oppure digli questo codice:</p><div id="cod">${O.id.slice(0,3)} ${O.id.slice(3)}</div><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">Manda su WhatsApp</a><button class="b w" data-on="copia" data-v="${l}">Copia il link</button><p style="margin-top:14px" aria-live="polite">Aspetto che entri. La partita parte da sola.</p><button class="b w" data-x>Chiudi</button>`)}
+async function crea(m,tg){try{
+ for(let k=0;k<5;k++){const id=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);attacca(id,0);O.doc={st:0,m,l:0,tg,gi:[{n:P.io.n,f:P.io.f}],as:P.as,af:P.af?1:0};
   const x=await metti('/g',{v:1,t:ORA,s:JSON.stringify(O.doc)});if(x.ok){O.v=1;P.on={id,me:0,n:''};save();if(!G)home();return invito()}if(x.status!==401&&x.status!==403)throw x.status}
  throw 0}catch(e){stacca();errore(NORETE)}}
 async function entra(id){try{attacca(id,1);const d=await leggi();if(!d||!d.g){stacca();return errore('Nessuna partita con questo codice. Controlla le cifre.')}
@@ -522,7 +527,7 @@ async function entra(id){try{attacca(id,1);const d=await leggi();if(!d||!d.g){st
  if(doc.st){const[a,b]=doc.gi.map(persona);return dlg(`<h2>Partita già iniziata</h2><p>Giocano ${a.n} e ${b.n}. Tu chi sei?</p><button class="b" data-on="sono" data-v="0">${a.n}</button><button class="b" data-on="sono" data-v="1">${b.n}</button><button class="b w" data-x>Nessuno dei due</button>`)}
  // l'ospite entra e da' le carte della prima mano
  O.v=d.g.v;doc.gi=[doc.gi[0],{n:P.io.n,f:P.io.f}];O.doc=doc;if(!GIO[doc.m])throw 0;
- const g=E.start(doc.m,Math.random()*2|0,!!doc.af,doc.as===2?2:1);g.M={l:[0,1,2].includes(doc.l)?doc.l:0,tot:[0,0],f:g.turn,k:1};manda(g,{n:1});const c=O.coda,v=O.v,D=O.doc;carica(D,v);O.coda=c;spedisci()}
+ const g=E.start(doc.m,Math.random()*2|0,!!doc.af,doc.as===2?2:1);g.M={l:[0,1,2].includes(doc.l)?doc.l:0,...(Number.isInteger(doc.tg)&&doc.tg>=0&&doc.tg<100?{tg:doc.tg}:{}),tot:[0,0],f:g.turn,k:1};manda(g,{n:1});const c=O.coda,v=O.v,D=O.doc;carica(D,v);O.coda=c;spedisci()}
  catch(e){stacca();errore(NORETE)}}
 async function riprendi(){const p=P.on;if(!RETE||!p)return;try{attacca(p.id,p.me);const d=await leggi();if(!d||!d.g){stacca();P.on=null;save();home();return errore('Questa partita non c’è più.')}
  const doc=JSON.parse(d.g.s);if(doc.st)carica(doc,d.g.v);else{O.v=d.g.v;O.doc=doc;invito()}}catch(e){stacca();errore(NORETE)}}
@@ -532,17 +537,18 @@ function azione(a,v){
  else if(a==='riprendi'){chiudi();riprendi()}
  else if(a==='faccia'){P.io.n=nomeOk($('ion').value);P.io.f=+v;const c=$('ioc')?$('ioc').value:'';menu();if($('ioc'))$('ioc').value=c}
  else if(a==='crea'){if(chiSono())dlg(`<h2>A cosa giocate?</h2>${Object.entries(GIO).map(([m,n])=>`<button class="b" data-on="gioco" data-v="${m}">${n}</button>`).join('')}<button class="b w" data-on="menu">Indietro</button>`)}
- else if(a==='gioco')dlg(`<h2>${GIO[v]}</h2>${lens(v).map((l,i)=>`<button class="b ${i===1?'':'w'}" data-on="parti" data-v="${v}-${i}">${l[0]}: ${l[1]}</button>`).join('')}<button class="b w" data-on="crea2">Indietro</button>`)
+ else if(a==='gioco'){scelta={m:v,v:v==='briscola'?2:11};punti()}
+ else if(a==='pt'){scelta.v=+v===1&&scelta.m==='briscola'?0:+v;punti()}
  else if(a==='crea2')menu()
- else if(a==='parti'){const[m,l]=v.split('-');dlg('<h2>Un attimo…</h2>');crea(m,+l)}
+ else if(a==='parti'){dlg('<h2>Un attimo…</h2>');crea(scelta.m,scelta.v)}
  else if(a==='entra'){if(!chiSono())return;const id=cod||$('ioc').value.replace(/\D/g,'');if(id.length!==6)return void($('ioe').textContent='Il codice ha 6 cifre');dlg('<h2>Un attimo…</h2>');entra(id)}
  else if(a==='sono'){P.on={id:O.id,me:+v,n:''};save();chiudi();riprendi()}
  else if(a==='copia'){const b=$('dc').querySelector('[data-on=copia]');navigator.clipboard.writeText(v).then(()=>b.textContent='Copiato',()=>b.textContent=v)}
  else if(a==='frase'){chiudi();metti('/f/'+O.me,`${v}|${Date.now()}`).catch(()=>{});nota='Hai detto: '+FRASI[v];if(!show)draw()}
  else if(a==='avanti'){chiudi();const z=O.arrivi.pop();if(z)return carica(z.doc,z.v);
-  const M=G.M,g=E.start(G.mode,1-M.f,G.af,G.as);g.M={l:M.l,tot:M.fin?[0,0]:M.dopo,f:1-M.f,k:(M.k||0)+1};const amico=G.on;manda(g,{n:1});gen++;G={...g,o:0,on:amico};talk='Si riparte!';open()}}
+  const M=G.M,g=E.start(G.mode,1-M.f,G.af,G.as);g.M={l:M.l,...(M.tg===undefined?{}:{tg:M.tg}),tot:M.fin?[0,0]:M.dopo,f:1-M.f,k:(M.k||0)+1};const amico=G.on;manda(g,{n:1});gen++;G={...g,o:0,on:amico};talk='Si riparte!';open()}}
 function fineOn(){
- const r=E.score(G),[a,b]=r.t,o=G.on,m=G.mode,M=G.M,bri=m==='briscola',tg=lens(m)[M.l][2],tot=bri?[M.tot[0]+(a>b),M.tot[1]+(b>a)]:[M.tot[0]+a,M.tot[1]+b],A=tg?tot[0]:a,B=tg?tot[1]:b,fin=!tg||Math.max(A,B)>=tg&&A!==B;
+ const r=E.score(G),[a,b]=r.t,o=G.on,m=G.mode,M=G.M,bri=m==='briscola',tg=meta(G),tot=bri?[M.tot[0]+(a>b),M.tot[1]+(b>a)]:[M.tot[0]+a,M.tot[1]+b],A=tg?tot[0]:a,B=tg?tot[1]:b,fin=!tg||Math.max(A,B)>=tg&&A!==B;
  M.dopo=tot;M.fin=fin;let x='';const k=O.id+'/'+(M.k||0);
  if(fin){P.amici=P.amici||{};const z=P.amici[o.n]=P.amici[o.n]||[0,0];
   if(P.conto!==k){P.conto=k;if(A!==B)z[A>B?0:1]++;P.g+=A>B?15:5;save()}
